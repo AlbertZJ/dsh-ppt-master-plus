@@ -812,25 +812,59 @@ export async function runCompatCheck(options = {}) {
     //
     // scope 特性的全部 fail-closed 兜底押在 SDK 的这条契约上（dsh-tools ToolRuntime
     // 的 guard 契约：「a returned string denies the execution」——执行管线在调度前取
-    // guardReason(exec)，非 undefined 即以 `Error: <理由>` 物化成 isError 结果）。
+    // guard verdict，非 undefined 即以 `Error: <理由>` 拒绝调用）。
     // 只验证「可安装 + 返回 disposer」从未行使过拒绝，等于没押契约。观察通道按真实
-    // API 取用：优先公开执行入口 `tools.execute()` 端到端（注册探针工具 → 装返回固定
-    // 字符串的 guard → 真实调度一次调用 → 断言被拒、理由逐字一致、工具体零执行；再装
-    // 返回 undefined 的 guard 反向断言放行）；无该公开面时回落公开方法
-    // `tools.guardReason(exec)`；两路皆无（stub 宿主）→ 只记 note（同 dsh-scope 缺席
-    // 的处理），真实 SDK 环境两条路径至少其一必须在场。
+    // API 取用：DSH 0.2.x 公开 `tools.checkGuards(exec)`，优先直接读取结构化拒绝；
+    // 旧宿主回落执行入口 `tools.execute()` 端到端（注册探针工具 → 装返回固定字符串的
+    // guard → 真实调度一次调用 → 断言被拒、理由逐字一致、工具体零执行；再装返回
+    // undefined 的 guard 反向断言放行）；最后兼容更早的公开方法
+    // `tools.guardReason(exec)`。三路皆无（stub 宿主）→ 只记 note（同 dsh-scope
+    // 缺席的处理），真实 SDK 环境至少一条路径必须在场。
     const GUARD_DENIAL_REASON = 'scope: not visible';
-    const guardChannel = typeof ctxScope.tools.execute === 'function' ? 'execute'
-      : typeof ctxScope.tools.guardReason === 'function' ? 'guardReason' : null;
+    const guardChannel = typeof ctxScope.tools.checkGuards === 'function' ? 'checkGuards'
+      : typeof ctxScope.tools.execute === 'function' ? 'execute'
+        : typeof ctxScope.tools.guardReason === 'function' ? 'guardReason' : null;
     if (guardChannel === null) {
       notes.push(
-        '§7.7⑦ guard 拒绝语义未验证：本环境 ToolRuntime 无 execute/guardReason 公开面'
-          + '（拒绝观察通道缺席，真实 SDK 二者至少其一在场）',
+        '§7.7⑦ guard 拒绝语义未验证：本环境 ToolRuntime 无 checkGuards/execute/guardReason 公开面'
+          + '（拒绝观察通道缺席，真实 SDK 三者至少其一在场）',
       );
     } else {
       const problemsBeforeGuard = problems.length;
       try {
-        if (guardChannel === 'execute') {
+        if (guardChannel === 'checkGuards') {
+          const denyGuard = ctxScope.tools.guard(() => GUARD_DENIAL_REASON);
+          let denial;
+          try {
+            denial = ctxScope.tools.checkGuards({});
+          } finally {
+            denyGuard();
+          }
+          if (denial?.reason !== GUARD_DENIAL_REASON) {
+            problems.push(
+              `§7.7⑦ checkGuards 未逐字回报 guard 返回串: 实读 ${JSON.stringify(denial?.reason)}`,
+            );
+          } else {
+            const allowGuard = ctxScope.tools.guard(() => undefined);
+            let allowed;
+            try {
+              allowed = ctxScope.tools.checkGuards({});
+            } finally {
+              allowGuard();
+            }
+            if (allowed !== undefined) {
+              problems.push(
+                `§7.7⑦ checkGuards 在仅有放行 guard 时仍拒绝: ${JSON.stringify(allowed)}`,
+              );
+            }
+            if (problems.length === problemsBeforeGuard) {
+              notes.push(
+                `§7.7⑦ guard 拒绝语义: 公开方法 checkGuards(exec) 逐字回报 guard 返回的 "${GUARD_DENIAL_REASON}"，`
+                  + '返回 undefined 的 guard 放行',
+              );
+            }
+          }
+        } else if (guardChannel === 'execute') {
           let probeBodyRuns = 0;
           ctxScope.tools.register({
             name: 'compat-guard-probe',

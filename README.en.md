@@ -52,7 +52,7 @@ The skill surface is registered by `index.js` through `ctx.skills`: the vendored
 
 | Dependency | Purpose | Notes |
 |---|---|---|
-| **DeepSeek Harness** | Host runtime | The config card needs **DSH ≥ 0.2.0-rc.2**; older hosts degrade quietly to "no card" with no other impact |
+| **DeepSeek Harness** | Host runtime | Declares compatibility with **DSH ≥ 0.1.1-rc.1** and is verified on **0.2.3-alpha.2**. The config card needs **DSH ≥ 0.2.0-rc.2**; older hosts degrade quietly to "no card" with no other impact |
 | **Node.js ≥ 20** | Plugin & tool runtime | Pure built-ins, no npm dependencies |
 | **Python ≥ 3.10** | Upstream scripts & integrity gate | POSIX uses `python3`; Windows tries `python3` → `py -3` → `python`. A working venv is recommended (venv mode needs its ensurepip) |
 | **pip** | Installing upstream Python deps | Always `python -m pip`; venv mode uses `<venv>/Scripts/pip.exe` (Windows) or `<venv>/bin/pip3` (POSIX), unaffected by PEP 668 |
@@ -200,7 +200,7 @@ dsh-ppt-master-plus/
 ├── lib/                              # client half / tools / venv / skill provider / scope
 ├── skills/ppt-master/                # ★ upstream vendor tree (byte-for-byte)
 ├── scripts/                          # sync-upstream / verify-plugin / check-dsh-compat
-├── tests/                            # full node:test suite (727 cases)
+├── tests/                            # full node:test suite (728 cases)
 ├── docs/superpowers/                 # design & plan documents (development history)
 ├── .github/                          # CI and issue/PR templates
 └── README / AGENTS.md / CONTRIBUTING.md / NOTICE / LICENSE
@@ -214,11 +214,11 @@ dsh-ppt-master-plus/
 
 ```bash
 node scripts/check-dsh-compat.mjs     # contract check: spec §7.7 six (+⑦) design-precondition probes
-node --test tests/*.test.mjs          # full suite (727/715/12 skipped in the stub-SDK environment)
+node --test tests/*.test.mjs          # full suite (728/716/12 skipped in the stub-SDK environment)
 node scripts/verify-plugin.mjs --upstream .upstream/refs/tags/<ref>@<sha>   # integrity check (needs the cache dir)
 ```
 
-Machines without the host SDK (CI included): build the default stub tree with `node tests/helpers/stub-sdk.mjs .ci-stub`, then run the first two commands with `DSH_NODE_MODULES=$PWD/.ci-stub/node_modules` (expected: 727/715/12 skipped — skips are declared explicitly, e.g. symlink creation is unavailable on default Windows); mechanisms and red-light signatures in [AGENTS.md](AGENTS.md) §4, CI in `.github/workflows/ci.yml`.
+Machines without the host SDK (CI included): build the default stub tree with `node tests/helpers/stub-sdk.mjs .ci-stub`, then run the first two commands with `DSH_NODE_MODULES=$PWD/.ci-stub/node_modules` (expected: 728/716/12 skipped — skips are declared explicitly, e.g. symlink creation is unavailable on default Windows); mechanisms and red-light signatures in [AGENTS.md](AGENTS.md) §4, CI in `.github/workflows/ci.yml`.
 
 ## Version history
 
@@ -232,6 +232,7 @@ Machines without the host SDK (CI included): build the default stub tree with `n
 | `v6.7.1-r2` | Review-fix wave: scope runtime hardening (`safeString` / injection watchdog / disposed cleanup / single refresh per round) + card checkbox disabled-on-missing-baseline and read-only styling + stronger contract probes + single-pass strict resolution criterion |
 | `v6.7.1-r3` | venv configuration is now **re-read live**: a card save applies to all three tools immediately instead of an apply-time snapshot (design R8 / issue #16); an invalid path warns at save time |
 | `v6.7.3-r1` | Wrapper revision (starting point of this repository): **Windows runtime support** (`python3` → `py -3` → `python`, `Scriptspython.exe` / `Scriptspip.exe`, `python -m pip`, Microsoft Store alias diagnosis), effective `.env` path in `check_env`, normalised diagnostics/reports in `verify-plugin` and `sync-upstream`, GNU tar drive-letter workaround; suite grows to 727 tests |
+| `v6.7.3-r2` | DSH `0.2.3-alpha.2` compatibility upgrade: adds standard `engines.dsh` (retaining the `dsh.engines.dsh` compatibility mirror) and verifies the new `tools.checkGuards()` denial/allow semantics first; an isolated profile passed `plugin add link:`, composed configuration and the real-SDK contract check; suite grows to 728 tests |
 | `v6.7.3` | Upstream sync: vendored v6.7.3 (byte-for-byte). Carries the v6.7.2 "stop losing or overwriting content silently" batch (skill-only installs place projects in the working folder again, PDF tables no longer rewritten against one sample paper, HTML/`.txt` decoded by declared charset, same-titled batches no longer overwrite each other, whole-word image search, native-chart part-name collisions, formula MCE fallback so WPS/LibreOffice are not blank) and the v6.7.3 Edit Native round-trip fixes; also fixes `verify-plugin`'s `baseName` for backslash paths (no more false failure of check ⑥ on Windows) |
 
 > Versioning: the `base` mirrors upstream releases; wrapper revisions append `-rN`. Itemized details in [AGENTS.md](AGENTS.md) §5.

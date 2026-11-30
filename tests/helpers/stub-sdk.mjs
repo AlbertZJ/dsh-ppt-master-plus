@@ -160,7 +160,7 @@ export const SCHEMASTERY_STUB = [
  *
  * 幂等：先整树 rm 再建（重复构造同一目录不留旧文件）。knob 集与 compat.test.mjs
  * 原内联 makeStubSdk 逐字一致（bundledRank/omitBundledRankExport/superpowers/
- * superpowersRank/rejectBareTools/omit）。
+ * superpowersRank/rejectBareTools/omit/guardApi）。
  *
  * @param {string} modules 目标 node_modules 绝对或相对路径。
  * @param {object} [options] 同 makeStubSdk 的 knobs。
@@ -172,6 +172,7 @@ export async function buildStubSdk(modules, {
   superpowersRank = 550,
   rejectBareTools = false,
   omit = [],
+  guardApi = 'execute',
 } = {}) {
   // 病态路径守卫（Gate 3 P3-2）：本函数对目标**先 rm 再建**（幂等语义），必须在动手前
   // 拒绝可疑路径——modules 须形如 <非根>/node_modules（basename 匹配且父目录不是
@@ -422,8 +423,21 @@ export async function buildStubSdk(modules, {
       '      if (index !== -1) installedGuards.splice(index, 1);',
       '    };',
       '  }',
+      ...(guardApi === 'checkGuards'
+        ? [
+            '  // DSH 0.2.x 公开面：返回首个结构化的拒绝对象，全部放行时返回 undefined。',
+            '  checkGuards(exec) {',
+            '    for (const fn of installedGuards) {',
+            '      const verdict = fn(exec);',
+            '      if (typeof verdict === "string") return { reason: verdict };',
+            '      if (verdict !== undefined) return verdict;',
+            '    }',
+            '    return undefined;',
+            '  }',
+          ]
+        : []),
       '  // M2b：guard 拒绝语义的观察通道（真实 ToolRuntime 的公开面，compat §7.7⑦ 探针',
-      '  // 按 execute > guardReason 优先级取用——二者都在 ⇒ CI 走 execute 端到端路径）。',
+      '  // 按 checkGuards > execute > guardReason 优先级取用）。',
       '  // 契约：遍历已安装 guards，第一个返回 string 的即为拒绝理由；全 undefined ⇒ 放行。',
       '  guardReason(exec) {',
       '    for (const fn of installedGuards) {',

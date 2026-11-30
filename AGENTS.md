@@ -70,12 +70,16 @@
   `--dsw-*`，一律写 `var(--token, 兜底)`（令牌名写错且无兜底 ⇒ 整条声明被静默丢弃）。
 - **`ctx.tools.register` 的 `output.render` 必须返回内容块数组** `[{type:'text',text}]`，
   返回字符串会 `content.some is not a function`。
+- **工具兼容声明与 Guard 观察面**：新版 DSH 读取顶层 `engines.dsh`（`dsh.engines.dsh`
+  仅为旧宿主兼容镜像，两处必须同值）；`tools.guard()` 契约未变，但 0.2.x 通过
+  `tools.checkGuards(exec)` 返回 `{reason}`，`tools.execute()` 需要先由执行器插件
+  `setExecutor()`，兼容脚本因此按 `checkGuards → execute → guardReason` 顺序探测。
 
 ## 4. 测试与校验地图
 
 | 命令 | 用途 | 基线 |
 |---|---|---|
-| `node --test tests/*.test.mjs` | 全套（目录参数在 Node 22 失效，必须 glob） | 727 tests / 715 pass / 0 fail / 12 skip（无宿主 SDK、以默认 stub 树补齐依赖时；CI 即此形态——skip 判据是 stub 未导出 assertSupportedJsonSchema 或 Windows 无法创建 symlink）；本机真实 SDK 环境 727/727 |
+| `node --test tests/*.test.mjs` | 全套（目录参数在 Node 22 失效，必须 glob） | 728 tests / 716 pass / 0 fail / 12 skip（无宿主 SDK、以默认 stub 树补齐依赖时；CI 即此形态——skip 判据是 stub 未导出 assertSupportedJsonSchema 或 Windows 无法创建 symlink）；本机真实 SDK 环境 728/728 |
 | `node scripts/check-dsh-compat.mjs` | 对照已装 DSH SDK 的契约检查（§7.7 六项 + §7.7⑦ 工具可见范围契约） | OK、warnings 0 |
 | `node scripts/verify-plugin.mjs --upstream .upstream/refs/tags/<ref>@<sha>` | 完整性 + provider/工具面校验 | 需显式 `--upstream`（缺省 fail-loud exit 1） |
 
@@ -113,6 +117,7 @@
 | `v6.7.1-r2` | 审查修复波（#12/PR #13）：P0 stub-sdk 所有权标记守卫（原可删 cwd 真实依赖树）；scope 运行时加固（`safeString` 防装载失败 / 注入看门狗 / disposed 清理 / 每轮单次刷新）；卡片勾选框基值缺失禁用 + `.is-readonly` 样式；compat §7.7⑦ 补 `dsh-scope`/`execute`/`guardReason` 三面与 guard 拒绝语义断言；M10 单轮严格判据；M25 覆盖 1000/1500/5000 三类 timer unref。同时含 #8 常量联动 / #9 CI+stub SDK / #11 README+AGENTS 三批工具链与文档变更 |
 | `v6.7.1-r3` | venv 配置**现读**（#16/PR #17，设计 R8 由「登记未修」转「已修」）：`lib/venv.js` 新增 `createVenvReader()`（每次现 `.get()`、total、不改「未配置」语义）；`lib/tools.js` 三个 builder 改经 accessor、`info`/`check_env` 的 description 改 getter；`index.js` 传原始 `opts.venv` 并订阅 `loader/volatile-update` 使配置无效保存即报；入口技能正文仍为注册期快照（脚注补明配置变化亦可能陈旧）。测试 711 → **720** |
 | `v6.7.3-r1` | 包装层修订（本仓库起点）：Windows 运行时支持（解释器候选 `python3` → `py -3` → `python`、`Scripts/` venv 布局、统一 `python -m pip`、Store 别名退出码 49 诊断）；`check_env` 回报实际生效 `.env` 路径；`verify-plugin` 诊断与同步报告路径归一为 `/`；GNU tar 盘符规避；新增 `lib/platform.js` 与 `tests/platform.test.mjs`，测试 720 → **727** |
+| `v6.7.3-r2` | DSH `0.2.3-alpha.2` 兼容升级：补顶层标准 `engines.dsh`（同值保留 `dsh.engines.dsh` 旧宿主镜像）；兼容脚本优先验证新版公开 `tools.checkGuards()` 的拒绝/放行语义并保留旧 `execute`/`guardReason` 回落；隔离 profile 实测 `plugin add link:`、组合配置与真实 SDK 契约；测试 727 → **728** |
 | `v6.7.3` | 上游同步（规则①）：vendor v6.7.3 逐字节（refs/tags/v6.7.3@622bf0148bca4f697b0184322c7e2aa2a04520a2），`lib/client.js` 两常量随 `applyVersionLinkage` 改写为 `6.7.3`／`6.7.3`；包装层 `v6.7.1-r1..r3` 三次修订按规则①归零。附带包装层修复：`scripts/verify-plugin.mjs` 的 `baseName` 同时切 `/` 与 `\`（旧实现只切 `/`，Windows 绝对路径下 `upstream/skills/<name>` 拼成整条路径，第⑥项误报并以退出码 4 中断同步） |
 
 同步退出码：`0` 成功/最新；`1` 用法；`2` 结构变化待人工（🔴 含 skill 目录增删、改名、

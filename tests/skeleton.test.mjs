@@ -25,7 +25,7 @@ test('package.json: 身份与入口字段', () => {
   );
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.main, 'index.js');
-  assert.deepEqual(pkg.engines, { node: '>=20.0.0' });
+  assert.deepEqual(pkg.engines, { node: '>=20.0.0', dsh: '>=0.1.1-rc.1' });
 });
 
 test('package.json: 零运行时 npm 依赖', () => {
@@ -65,8 +65,9 @@ test('package.json: exports 四条目', () => {
   ]);
 });
 
-test('package.json: dsh 字段（engines + bundle.patch）', () => {
+test('package.json: 新版 engines.dsh 与兼容镜像 dsh.engines.dsh 一致，bundle.patch 保留', () => {
   const pkg = readPkg();
+  assert.equal(pkg.engines.dsh, '>=0.1.1-rc.1');
   assert.equal(pkg.dsh.engines.dsh, '>=0.1.1-rc.1');
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
 });

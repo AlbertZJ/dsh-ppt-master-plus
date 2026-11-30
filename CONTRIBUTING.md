@@ -21,7 +21,7 @@
 ## PR 前必须跑的校验
 
 ```bash
-# 1) 全套测试（当前 727 例；stub SDK 环境 727/715，12 条 skip 为显式声明——含 Windows 无法创建 symlink）
+# 1) 全套测试（当前 728 例；stub SDK 环境 728/716，12 条 skip 为显式声明——含 Windows 无法创建 symlink）
 node --test tests/*.test.mjs
 
 # 2) 对照已安装 DSH SDK 的契约检查（spec §7.7 六项，warnings 必须为 0）

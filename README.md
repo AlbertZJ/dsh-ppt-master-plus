@@ -52,7 +52,7 @@ flowchart TB
 
 | 依赖 | 用途 | 备注 |
 |---|---|---|
-| **DeepSeek Harness** | 运行宿主 | 配置卡片需 **DSH ≥ 0.2.0-rc.2**；更早版本安静降级为"无卡片"，其余功能不受影响 |
+| **DeepSeek Harness** | 运行宿主 | 声明兼容 **DSH ≥ 0.1.1-rc.1**，已实测 **0.2.3-alpha.2**；配置卡片需 **DSH ≥ 0.2.0-rc.2**，更早版本安静降级为"无卡片"，其余功能不受影响 |
 | **Node.js ≥ 20** | 插件与工具运行时 | 纯内置模块，无 npm 依赖 |
 | **Python ≥ 3.10** | 上游脚本套件与完整性门 | POSIX 用 `python3`；Windows 依次尝试 `python3` → `py -3` → `python`。建议 venv 可用（venv 模式依赖其 ensurepip） |
 | **pip** | 安装上游 Python 依赖 | 统一用 `python -m pip`；venv 模式下用 `<venv>/Scripts/pip.exe`（Windows）或 `<venv>/bin/pip3`（POSIX），不受 PEP 668 拦截 |
@@ -201,7 +201,7 @@ dsh-ppt-master-plus/
 ├── lib/                              # 客户端半边 / 工具 / venv / skill provider / scope
 ├── skills/ppt-master/                # ★ 上游 vendor 树（逐字节，零改写）
 ├── scripts/                          # sync-upstream / verify-plugin / check-dsh-compat
-├── tests/                            # node:test 全套（727 用例）
+├── tests/                            # node:test 全套（728 用例）
 ├── docs/superpowers/                 # 设计与计划文档（开发史）
 ├── .github/                          # CI 与 issue/PR 模板
 └── README / AGENTS.md / CONTRIBUTING.md / NOTICE / LICENSE
@@ -215,11 +215,11 @@ dsh-ppt-master-plus/
 
 ```bash
 node scripts/check-dsh-compat.mjs     # 契约检查：spec §7.7 六项（+⑦）设计成立性前置
-node --test tests/*.test.mjs          # 全套测试（stub SDK 环境 727/715/12 skip）
+node --test tests/*.test.mjs          # 全套测试（stub SDK 环境 728/716/12 skip）
 node scripts/verify-plugin.mjs --upstream .upstream/refs/tags/<ref>@<sha>   # 完整性校验（需缓存目录）
 ```
 
-无宿主 SDK 的机器（含 CI）：`node tests/helpers/stub-sdk.mjs .ci-stub` 建默认 stub 树，以 `DSH_NODE_MODULES=$PWD/.ci-stub/node_modules` 跑前两条（预期 727/715/12 skip，skip 为显式声明：Windows 无权限创建 symlink 等）；机制与红灯形态见 [AGENTS.md](AGENTS.md) §4，CI 见 `.github/workflows/ci.yml`。
+无宿主 SDK 的机器（含 CI）：`node tests/helpers/stub-sdk.mjs .ci-stub` 建默认 stub 树，以 `DSH_NODE_MODULES=$PWD/.ci-stub/node_modules` 跑前两条（预期 728/716/12 skip，skip 为显式声明：Windows 无权限创建 symlink 等）；机制与红灯形态见 [AGENTS.md](AGENTS.md) §4，CI 见 `.github/workflows/ci.yml`。
 
 ## 版本历史
 
@@ -234,6 +234,7 @@ node scripts/verify-plugin.mjs --upstream .upstream/refs/tags/<ref>@<sha>   # �
 | `v6.7.1-r3` | venv 配置**现读**：卡片保存后三个工具立即按新 `venv.*` 工作，不再读 apply 期快照（设计 R8 / issue #16）；配置改坏时保存即告警 |
 | `v6.7.3` | 上游同步：vendor v6.7.3（逐字节）。含 v6.7.2 的「不再静默丢失/覆盖内容」一批修复（skill-only 安装的项目落工作目录、PDF 表格不再按单篇样例重写、HTML/`.txt` 按声明编码解码、同名批次互不覆盖、图像检索整词匹配、原生图表 part 名冲突、公式 MCE fallback 让 WPS/LibreOffice 不再空白）与 v6.7.3 的 Edit Native 往返修复；另修 `verify-plugin` 的 `baseName` 反斜杠兼容（Windows 上第⑥项不再误报） |
 | `v6.7.3-r1` | 包装层修订（本仓库起点）：**Windows 运行时支持**（`python3` → `py -3` → `python` 解析、`Scripts\python.exe` / `Scripts\pip.exe` 布局、统一 `python -m pip`、Microsoft Store 别名诊断）、`check_env` 回报实际生效的 `.env` 路径、`verify-plugin` / `sync-upstream` 诊断与报告路径归一、GNU tar 盘符规避；测试增至 727 项 |
+| `v6.7.3-r2` | DSH `0.2.3-alpha.2` 兼容升级：补标准 `engines.dsh`（保留 `dsh.engines.dsh` 兼容镜像）、兼容脚本优先验证新版 `tools.checkGuards()` 拒绝/放行语义；已在隔离 profile 实测 `plugin add link:`、组合配置与真实 SDK 契约；测试增至 728 项 |
 
 > 版本规则：`base` 镜像上游 release，包装层修订追加 `-rN`。逐项明细见 [AGENTS.md](AGENTS.md) §5。
 

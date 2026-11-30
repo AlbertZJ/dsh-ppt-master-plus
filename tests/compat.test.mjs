@@ -453,6 +453,27 @@ test('runCompatCheck 基线: 方法形态绑定——stub 拒绝脱挂调用，i
   }
 });
 
+test('runCompatCheck: DSH 0.2.x checkGuards 拒绝语义——新版优先通道须逐字回报理由并验证放行', async () => {
+  const [sdk, fixture] = await Promise.all([
+    makeStubSdk({ guardApi: 'checkGuards' }),
+    makePositiveFixture(),
+  ]);
+  try {
+    const result = await runCompatCheck({
+      dshModules: sdk.modules,
+      skillRoots: [fixture.root],
+      env: {},
+    });
+    assert.deepEqual(result.problems, [], `新版 guard 通道须全绿: ${result.problems.join(' | ')}`);
+    assert.ok(
+      result.notes.some((note) => note.includes('checkGuards') && note.includes('guard 拒绝语义')),
+      `应记录 checkGuards 实跑证据: ${result.notes.join(' | ')}`,
+    );
+  } finally {
+    await Promise.all([sdk.cleanup(), fixture.cleanup()]);
+  }
+});
+
 test('runCompatCheck: 注入通道——skillRoots 指向 fixture 正例子集（无 broken），经 apply(ctx,{skillRoots}) 驱动', async () => {
   const [sdk, fixture] = await makeStubSdk().then(async (sdk_) => [sdk_, await makePositiveFixture()]);
   try {
